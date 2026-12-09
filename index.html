@@ -86,6 +86,14 @@ input[type=range]{width:100%;accent-color:var(--sun);height:44px}
 .wbtns{display:grid;gap:10px;margin-top:18px}
 .wbtns .b{min-height:54px;font-size:17px;background:#fff;border-color:#efd9cf;color:#2e1a31}
 .wbtns .b.p{background:#2e1a31;color:#fff7f2}
+.hum{margin-top:14px}
+.hbar{height:18px;border-radius:99px;background:#f3ddd3;overflow:hidden;margin:8px 0}
+.hbar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#f08c80,#ffb547,#ffd36b)}
+#htxt{font:600 20px Fraunces,Georgia,serif}
+#hnote{color:#6a4f66;min-height:24px;font-weight:600}
+.lv{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px;color:var(--soft);font-weight:600;min-height:44px}
+.lv .b.on{background:var(--rose);color:#fff;border-color:transparent}
+.heard{color:var(--rose)}
 #flow{background:var(--bg);padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 32px max(16px,env(safe-area-inset-left))}
 .fwrap{max-width:640px;margin:0 auto}
 .ftop{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--soft);font-weight:600}
@@ -152,7 +160,8 @@ input[type=range]{width:100%;accent-color:var(--sun);height:44px}
   <h2 id="hs">Morning stretches</h2>
   <p class="sub" id="stot">Starts with three slow breaths. Most can be done in bed.</p>
   <ul class="list" id="slist"></ul>
-  <div class="f"><label class="row" style="align-items:center;gap:12px;cursor:pointer"><input type="checkbox" id="voice" style="width:22px;height:22px;accent-color:var(--rose)"> Read each stretch aloud</label></div>
+  <div class="f"><label class="row" style="align-items:center;gap:12px;cursor:pointer"><input type="checkbox" id="voice" style="width:22px;height:22px;accent-color:var(--rose)"> Read each stretch out loud</label></div>
+  <p class="sub" style="margin:8px 0 0">During the stretches, tap <b>Listen to our voices</b> and say <b>next</b>, <b>back</b>, <b>pause</b> or <b>go</b>. In the routine, say <b>done</b> to tick the next step.</p>
   <div class="f row"><button class="b p" id="start">Start my morning</button></div>
 </section>
 
@@ -173,8 +182,14 @@ input[type=range]{width:100%;accent-color:var(--sun);height:44px}
     <div class="big" id="wclock">6:40</div>
     <p id="wmsg">Good morning. No rush.</p>
     <p id="wst">The sky is getting lighter.</p>
+    <div class="hum" id="hum" hidden>
+      <p id="htxt">Hum, sing or make a silly sound!</p>
+      <div class="hbar" role="progressbar" aria-label="Hum meter" aria-valuemin="0" aria-valuemax="100"><i id="hfill"></i></div>
+      <p id="hnote">Keep going until the sun is full.</p>
+    </div>
     <div class="wbtns">
-      <button class="b p" id="wup">I'm awake</button>
+      <button class="b p" id="whum">Hum me awake</button>
+      <button class="b" id="wup">I'm awake</button>
       <button class="b" id="wsnz" hidden>5 more minutes</button>
       <button class="b" id="wtap" hidden>Tap to turn the sound on</button>
     </div>
@@ -184,6 +199,7 @@ input[type=range]{width:100%;accent-color:var(--sun);height:44px}
 <div id="flow" class="over" hidden role="dialog" aria-label="Morning flow">
   <div class="fwrap">
     <div class="ftop"><span id="fstep">Step 1 of 9</span><button class="link" id="fclose">Close</button></div>
+    <div class="lv"><button class="b" id="flisten" aria-pressed="false">Listen to our voices</button><span id="fheard">Say next, back or pause</span></div>
     <div id="fbody"></div>
   </div>
 </div>
@@ -240,12 +256,12 @@ function scene(svg,p){
   <path id="${p}h3" d="M0 364C160 338 322 348 470 366S700 342 800 356V400H0Z"/>`;
   const g=id=>svg.querySelector('#'+p+id);
   const el={s0:g('0'),s1:g('1'),s2:g('2'),st:g('st'),sun:g('sun'),cl:g('cl'),h1:g('h1'),h2:g('h2'),h3:g('h3')};
-  return t=>{t=clamp(t);
+  return(t,k=1)=>{t=clamp(t);
     ['s0','s1','s2'].forEach(k=>el[k].setAttribute('stop-color',ramp(PAL[k],t)));
     ['h1','h2','h3'].forEach(k=>el[k].setAttribute('fill',ramp(PAL[k],t)));
     el.st.setAttribute('opacity',clamp(1-t*1.7).toFixed(2));
     el.cl.setAttribute('opacity',(.08+t*.55).toFixed(2));
-    el.sun.setAttribute('transform',`translate(430 ${(400-t*250).toFixed(1)})`);
+    el.sun.setAttribute('transform',`translate(430 ${(400-t*250).toFixed(1)}) scale(${k.toFixed(2)})`);
   };
 }
 const hsky=scene($('#hsky'),'h'),wsky=scene($('#wsky'),'w');
@@ -337,16 +353,16 @@ function renderHero(now){
 }
 function startWake(target,demo){
   W={target,demo,span:demo?20000:S.sunrise*60000,ringing:false,snz:0};
-  $('#wake').hidden=false;$('#wsnz').hidden=true;$('#wup').textContent="I'm already up";tick();
+  $('#wake').hidden=false;$('#wsnz').hidden=true;$('#hum').hidden=true;$('#hfill').style.width='0';$('#whum').hidden=false;$('#whum').textContent='Hum me awake';$('#wup').textContent="I'm already up";tick();
 }
 function tickWake(now){
-  const t=1-(W.target-now)/W.span;wsky(t);
+  const t=1-(W.target-now)/W.span;wsky(hum?Math.max(t,.6+hum.got/HUMMS*.4):t,hum?1+hum.lv*.7+hum.got/HUMMS*.3:1);
   $('#wclock').textContent=fmt(new Date(now));
   const due=W.snz||W.target;
-  if(!W.ringing&&now>=due){W.ringing=true;startSound(S.sound,W.demo?8:S.fade,W.snz?S.vol*.75:S.vol);
+  if(!W.ringing&&!hum&&now>=due){W.ringing=true;startSound(S.sound,W.demo?8:S.fade,W.snz?S.vol*.75:S.vol);
     $('#wsnz').hidden=false;$('#wup').textContent="I'm awake";$('#wmsg').textContent=W.snz?'Still here. Whenever you\'re ready.':'Good morning. No rush.'}
   $('#wtap').hidden=!(W.ringing&&ctx&&ctx.state!=='running')&&!(W.ringing&&!ctx);
-  $('#wst').textContent=W.ringing?'Stretch your toes, open your eyes slowly.':W.snz?`Resting until ${fmt(new Date(W.snz))}.`:`The sky is getting lighter. Alarm at ${fmt(new Date(W.target))}.`;
+  $('#wst').textContent=hum?'The sun grows bigger when it hears you.':W.ringing?'Stretch your toes, open your eyes slowly.':W.snz?`Resting until ${fmt(new Date(W.snz))}.`:`The sky is getting lighter. Alarm at ${fmt(new Date(W.target))}.`;
 }
 function tick(){
   const now=Date.now();
@@ -355,9 +371,49 @@ function tick(){
   renderHero(now);
 }
 $('#demo').onclick=()=>{ensureCtx();startWake(Date.now()+20000,true);$('#wmsg').textContent='This is a 20-second preview.'};
-$('#wup').onclick=()=>{const demo=W.demo;handled=Math.max(handled,W.target);stopSound();$('#wake').hidden=true;
-  if(!demo&&!S.days.length){S.on=false;save();renderSettings()}W=null;tick();openFlow()};
-$('#wsnz').onclick=()=>{stopSound();W.ringing=false;W.snz=Date.now()+(W.demo?15000:S.snooze*60000);$('#wsnz').hidden=true;$('#wup').textContent="I'm already up";$('#wmsg').textContent='Okay. Rest a little longer.';tick()};
+function awake(){if(!W)return;const demo=W.demo;stopHum();handled=Math.max(handled,W.target);stopSound();$('#wake').hidden=true;
+  if(!demo&&!S.days.length){S.on=false;save();renderSettings()}W=null;tick();openFlow()}
+$('#wup').onclick=awake;
+
+/* ---------- hum me awake (microphone) ---------- */
+const HUMMS=4000,NOTES=['C','C sharp','D','E flat','E','F','F sharp','G','A flat','A','B flat','B'];
+const CHEER=[['Lovely!','The sun can hear you!','Beautiful sound!'],['Keep humming!','Louder, sleepyhead!','The sun is rising!'],['Almost there!','So close!']];
+let hum=null,micStream=null;
+function pitchOf(b,sr){let best=0,bl=0;const lo=Math.floor(sr/900),hi=Math.floor(sr/70);
+  for(let l=lo;l<=hi;l++){let c=0;for(let i=0;i<b.length-l;i+=2)c+=b[i]*b[i+l];if(c>best){best=c;bl=l}}return bl?sr/bl:0}
+async function startHum(){
+  if(hum||!ensureCtx())return;
+  stopSound();$('#hum').hidden=false;$('#whum').hidden=true;$('#wsnz').hidden=true;$('#wtap').hidden=true;
+  $('#htxt').textContent='Hum, sing or make a silly sound!';$('#hnote').textContent='Asking to use the microphone…';
+  try{micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:true}})}
+  catch(e){$('#htxt').textContent="I can't hear you yet";
+    $('#hnote').textContent='Allow the microphone for this page and try again. On iPad: Settings, Safari, Microphone, Allow. Or tap I\'m awake.';
+    $('#whum').hidden=false;$('#whum').textContent='Try again';return}
+  try{await ctx.resume()}catch(e){}
+  const src=ctx.createMediaStreamSource(micStream),an=ctx.createAnalyser();an.fftSize=2048;src.connect(an);
+  hum={src,an,buf:new Float32Array(2048),got:0,lv:0,floor:0,n:0,last:performance.now(),raf:0,said:0};
+  $('#hnote').textContent='Listening… start humming!';humLoop();
+}
+function humLoop(){
+  if(!hum)return;const h=hum,now=performance.now(),dt=Math.min(100,now-h.last);h.last=now;
+  h.an.getFloatTimeDomainData(h.buf);let sq=0;for(const v of h.buf)sq+=v*v;const rms=Math.sqrt(sq/h.buf.length);
+  if(h.n<15){h.floor+=rms/15;h.n++}
+  else{const th=Math.max(.01,h.floor*2.2),on=rms>th;h.lv=h.lv*.7+clamp((rms-th)/(th*3))*.3;
+    if(on){h.got+=dt;const f=pitchOf(h.buf,ctx.sampleRate);
+      if(f&&now-h.said>700){h.said=now;const n=Math.round(12*Math.log2(f/440))+69;
+        $('#hnote').textContent=`${(L=>L[Math.floor(Math.random()*L.length)])(CHEER[h.got<HUMMS*.35?0:h.got<HUMMS*.75?1:2])} That sounds like ${NOTES[((n%12)+12)%12]}.`}}
+    else h.got=Math.max(0,h.got-dt*.15);
+    const pc=clamp(h.got/HUMMS);$('#hfill').style.width=(pc*100).toFixed(1)+'%';$('#hfill').parentNode.setAttribute('aria-valuenow',Math.round(pc*100));
+    if(W)wsky(Math.max(1-(W.target-Date.now())/W.span,.6+pc*.4),1+h.lv*.7+pc*.3);
+    if(pc>=1){$('#htxt').textContent='Good morning, sunshine!';$('#hnote').textContent='You hummed the sun all the way up.';stopHum();
+      if(ctx){const g=ctx.createGain();g.gain.value=.5;g.connect(ctx.destination);[523.25,659.25,783.99,1046.5].forEach((f,i)=>bell(f,ctx.currentTime+i*.15,.25,g))}
+      setTimeout(awake,1600);return}}
+  h.raf=requestAnimationFrame(humLoop);
+}
+function stopHum(){if(hum){cancelAnimationFrame(hum.raf);try{hum.src.disconnect()}catch(e){}hum=null}
+  if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}}
+$('#whum').onclick=startHum;
+$('#wsnz').onclick=()=>{stopHum();$('#hum').hidden=true;$('#whum').hidden=false;stopSound();W.ringing=false;W.snz=Date.now()+(W.demo?15000:S.snooze*60000);$('#wsnz').hidden=true;$('#wup').textContent="I'm already up";$('#wmsg').textContent='Okay. Rest a little longer.';tick()};
 $('#wtap').onclick=()=>{ensureCtx();startSound(S.sound,10,S.vol)};
 
 /* ---------- stretches panel ---------- */
@@ -404,9 +460,9 @@ function figure(s){
 }
 function openFlow(){
   F={steps:[BREATHE,...active()],i:0,el:0,paused:false,mode:'stretch',last:Date.now(),half:false};
-  $('#flow').hidden=false;document.body.style.overflow='hidden';renderStep();clearInterval(fT);fT=setInterval(flowTick,200);
+  $('#flow').hidden=false;document.body.style.overflow='hidden';renderStep();if(S.listen)startListen();clearInterval(fT);fT=setInterval(flowTick,200);
 }
-function closeFlow(){clearInterval(fT);F=null;$('#flow').hidden=true;document.body.style.overflow='';try{speechSynthesis.cancel()}catch(e){}renderRoutine()}
+function closeFlow(){stopListen();clearInterval(fT);F=null;$('#flow').hidden=true;document.body.style.overflow='';try{speechSynthesis.cancel()}catch(e){}renderRoutine()}
 function renderStep(){
   const s=F.steps[F.i];F.el=0;F.half=false;
   $('#fstep').textContent=`Stretch ${F.i+1} of ${F.steps.length}`;
@@ -450,6 +506,36 @@ function finish(){
   $('#fdone').onclick=closeFlow;say(`You're up. Have a gentle day.`);
 }
 $('#fclose').onclick=closeFlow;
+
+/* ---------- voice commands (speech recognition) ---------- */
+let rec=null,recOn=false,lastCmd=0,doneKeys=new Set();
+const CMDS=[['next',/\b(next|skip|ready)\b/],['back',/\b(back|previous|again)\b/],['pause',/\b(pause|stop|wait|hold on)\b/],['go',/\b(go|resume|play|continue|start)\b/],['done',/\b(done|did it|finished|check)\b/]];
+function heard(txt,cls){const e=$('#fheard');if(e){e.textContent=txt;e.className=cls||''}}
+function setListenBtn(){const b=$('#flisten');if(!b)return;b.setAttribute('aria-pressed',recOn);b.classList.toggle('on',recOn);b.textContent=recOn?'Listening…':'Listen to our voices'}
+function startListen(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){heard("This browser can't understand words. Try Safari or Chrome.");return}
+  try{rec=new SR()}catch(e){heard("Voice commands aren't available here.");return}
+  rec.continuous=true;rec.interimResults=true;rec.lang=navigator.language||'en-US';doneKeys=new Set();
+  rec.onresult=e=>{let speaking=false;try{speaking=speechSynthesis.speaking}catch(x){}if(speaking)return;
+    for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript.toLowerCase().trim();
+      for(const[c,re]of CMDS){const k=i+c;if(re.test(t)&&!doneKeys.has(k)&&Date.now()-lastCmd>900){doneKeys.add(k);lastCmd=Date.now();voiceCmd(c,t);break}}}};
+  rec.onend=()=>{if(recOn){doneKeys=new Set();try{rec.start()}catch(e){recOn=false;setListenBtn()}}};
+  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){recOn=false;setListenBtn();
+    heard('I need the microphone and Siri & Dictation turned on. On iPad: Settings, Safari, Microphone, Allow.')}};
+  recOn=true;try{rec.start()}catch(e){}setListenBtn();heard(F&&F.mode==='routine'?'Say done to tick the next step':'Say next, back, pause or go');
+}
+function stopListen(){recOn=false;if(rec){try{rec.abort()}catch(e){}rec=null}setListenBtn()}
+function voiceCmd(c,t){
+  if(!F)return;heard(`I heard "${t.slice(-30)}"`,'heard');
+  if(F.mode==='stretch'){
+    if(c==='next'||c==='done')nextStep();
+    else if(c==='back'){F.i=Math.max(0,F.i-1);renderStep()}
+    else if(c==='pause'||c==='go'){F.paused=c==='pause';const b=$('#fpause');if(b)b.textContent=F.paused?'Resume':'Pause'}}
+  else if(F.mode==='routine'){
+    if(c==='done'||c==='next'){const r=S.routine.find(r=>!doneToday().includes(r.id));if(r){toggleR(r.id,true);renderRoutine('#frl');ding()}else finish()}}
+}
+$('#flisten').onclick=()=>{ensureCtx();if(recOn){stopListen();S.listen=false}else{S.listen=true;startListen()}save()};
 $('#start').onclick=()=>{ensureCtx();openFlow()};
 document.addEventListener('keydown',e=>{if(!F||F.mode!=='stretch')return;if(e.key==='ArrowRight')nextStep();if(e.key==='ArrowLeft'){F.i=Math.max(0,F.i-1);renderStep()}if(e.key===' '){e.preventDefault();$('#fpause').click()}});
 

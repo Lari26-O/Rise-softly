@@ -1,0 +1,13 @@
+{
+  "name": "Rise Softly",
+  "short_name": "Rise Softly",
+  "description": "A gentle sunrise alarm with morning stretches and a routine.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#1b1433",
+  "theme_color": "#1b1433",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

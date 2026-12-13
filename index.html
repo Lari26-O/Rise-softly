@@ -7,6 +7,9 @@
 <meta name="apple-mobile-web-app-title" content="Rise Softly">
 <meta name="theme-color" content="#1b1433">
 <title>Rise Softly</title>
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -195,15 +198,15 @@ input[type=range]{width:100%;accent-color:var(--sun);height:40px}
   <h3 class="gh">Built-in sounds</h3>
   <div class="group" id="sounds" role="radiogroup" aria-label="Alarm sound"></div>
   <h3 class="gh">How loud</h3>
-  <div class="group"><div class="ri col"><label for="vol"><b>Loudest it gets</b><small>It starts clearly audible and reaches this within seconds.</small></label>
+  <div class="group"><div class="ri col"><label for="vol"><b>Loudest it gets</b><small>It starts very softly and grows to this.</small></label>
     <div class="vrow"><span>Soft</span><input type="range" id="vol" min="0.2" max="1" step="0.05"><span>Loud</span></div></div></div>
   <h3 class="gh">Gentle start</h3>
   <div class="group">
     <div class="ri"><label for="sunrise"><b>Sunrise glow</b><small>Screen brightens before the alarm</small></label><select id="sunrise"><option value="5">5 min before</option><option value="10">10 min before</option><option value="15">15 min before</option><option value="20">20 min before</option><option value="30">30 min before</option></select></div>
-    <div class="ri"><label for="fade"><b>Sound fades in</b><small>From soft to full volume</small></label><select id="fade"><option value="10">10 sec</option><option value="20">20 sec</option><option value="45">45 sec</option><option value="90">1½ min</option></select></div>
+    <div class="ri"><label for="fade"><b>Crescendo</b><small>From very soft to full volume over</small></label><select id="fade"><option value="15">15 sec</option><option value="30">30 sec</option><option value="45">45 sec</option><option value="60">1 min</option><option value="90">1½ min</option><option value="120">2 min</option></select></div>
     <div class="ri"><label for="snooze"><b>Snooze</b></label><select id="snooze"><option value="5">5 min</option><option value="9">9 min</option><option value="10">10 min</option><option value="15">15 min</option></select></div>
   </div>
-  <p class="foot">Turn the iPad's volume up with the side buttons: the alarm can't be louder than that. If you're still asleep, the alarm gets fuller every 30 seconds, but never harsh. To turn it off, hum it away or tap I'm awake.</p>
+  <p class="foot">Turn the iPad's volume up with the side buttons: the alarm can't be louder than that. The alarm starts as a whisper and swells to full volume. If you're still asleep, it gets fuller every 30 seconds, but never harsh. To turn it off, hum it away or tap I'm awake.</p>
 </section>
 
 <section class="tab" id="p-stretch" role="tabpanel" aria-labelledby="t-stretch" hidden>
@@ -317,14 +320,15 @@ const SOUNDS={
 };
 
 const yd=new Date();yd.setDate(yd.getDate()-1);
-const DEF={on:true,time:'06:45',days:[1,2,3,4,5],sound:'bells',vol:1,sunrise:10,fade:20,v:2,snooze:5,off:[],voice:false,listen:false,tab:'alarm',custom:[],routine:ROUTINE0.map((t,i)=>({id:'r'+i,t})),nid:ROUTINE0.length,done:{},streak:{last:dk(yd),n:4}};
+const DEF={on:true,time:'06:45',days:[1,2,3,4,5],sound:'bells',vol:1,sunrise:10,fade:30,v:3,snooze:5,off:[],voice:false,listen:false,tab:'alarm',custom:[],routine:ROUTINE0.map((t,i)=>({id:'r'+i,t})),nid:ROUTINE0.length,done:{},streak:{last:dk(yd),n:4}};
 const KEY='risesoftly.v1';
 let S={...DEF};
 try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d)S=Object.assign({},DEF,d)}catch(e){}
 const isCustom=k=>typeof k==='string'&&k.startsWith('u:');
 if(!Array.isArray(S.custom))S.custom=[];
 if(isCustom(S.sound)?!S.custom.some(c=>'u:'+c.id===S.sound):!SOUNDS[S.sound])S.sound='bells';
-if(!S.v){S.vol=Math.max(S.vol,.95);S.fade=20;S.v=2}
+if(!S.v){S.vol=Math.max(S.vol,.95);S.v=2}
+if(S.v<3){if(![15,30,45,60,90,120].includes(+S.fade))S.fade=30;S.v=3}
 if(!['alarm','stretch','routine'].includes(S.tab))S.tab='alarm';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
@@ -450,8 +454,8 @@ function stopHeld(){held.forEach(o=>{try{o.stop()}catch(e){}});held=[]}
 function startSound(kind,fade,vol){
   if(!ensureCtx())return;clearInterval(loop);stopHeld();fuller=0;
   const t=ctx.currentTime,snd=isCustom(kind)?{gen:'custom',id:kind.slice(2)}:SOUNDS[kind]||SOUNDS.bells;vol=Math.max(vol,.05);loadSound(kind);
-  /* starts at a quarter of full volume and climbs in a straight line, so it is clearly audible from the first note */
-  master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(vol*.25,t);master.gain.linearRampToValueAtTime(vol,t+Math.max(fade,.2));
+  /* crescendo: starts very soft (about 30 dB down, a faint but audible whisper) and swells evenly to full volume */
+  master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(vol*.03,t);master.gain.exponentialRampToValueAtTime(vol,t+Math.max(fade,.2));
   if(snd.gen==='ocean')waves();
   let next=t+.1,bar=0;
   loop=setInterval(()=>{const now=ctx.currentTime;if(next<now)next=now+.05;
@@ -592,9 +596,9 @@ function tickWake(now){
   if(!hum)wsky(t);
   $('#wclock').textContent=fmt(new Date(now));
   const due=W.snz||W.target;
-  if(!W.ringing&&!hum&&now>=due){W.ringing=true;W.ringAt=now;startSound(S.sound,W.demo?4:S.fade,W.snz?S.vol*.85:S.vol);
+  if(!W.ringing&&!hum&&now>=due){W.ringing=true;W.ringAt=now;startSound(S.sound,W.demo?12:S.fade,W.snz?S.vol*.85:S.vol);
     $('#wsnz').hidden=false;$('#wup').classList.remove('solo');$('#wup').textContent="I'm awake";$('#wmsg').textContent=W.snz?'Still here. Whenever you\'re ready.':'Good morning. No rush.'}
-  if(W.ringing){const past=(now-W.ringAt)/1000-(W.demo?4:S.fade);fuller=past>60?2:past>30?1:0}
+  if(W.ringing){const past=(now-W.ringAt)/1000-(W.demo?12:S.fade);fuller=past>60?2:past>30?1:0}
   $('#wtap').hidden=!(W.ringing&&!soundReady());
   $('#wst').textContent=hum?'The sun grows bigger when it hears you.':W.ringing?'Stretch your toes and open your eyes slowly.':W.snz?`Resting until ${fmt(new Date(W.snz))}.`:`The sky is getting lighter. Alarm at ${fmt(new Date(W.target))}.`;
 }

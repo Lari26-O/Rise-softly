@@ -67,6 +67,11 @@ button{cursor:pointer}
 button.ri:hover{background:var(--tint)}
 .ri .chk{color:var(--rose);flex:none;opacity:0}
 .ri[aria-checked=true] .chk{opacity:1}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.own{position:relative;justify-content:flex-start;flex-wrap:wrap;gap:10px}
+.own .b{display:inline-flex;align-items:center;cursor:pointer}
+.b.rec{background:var(--rose);color:#fff;border-color:transparent}
+.ri .x{margin-left:-6px}
 .ri .playing{color:var(--rose);font-size:14px;font-weight:700;white-space:nowrap}
 .foot{color:var(--soft);font-size:14px;margin:10px 6px 0}
 input[type=time]{font:600 22px Fraunces,Georgia,serif;padding:4px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-height:46px}
@@ -179,7 +184,15 @@ input[type=range]{width:100%;accent-color:var(--sun);height:40px}
     <div class="ri col"><b>Repeat</b><div class="days" id="days"></div>
       <div class="pres"><button class="link" data-p="12345">Weekdays</button><button class="link" data-p="0123456">Every day</button><button class="link" data-p="06">Weekends</button><button class="link" data-p="">Just once</button></div></div>
   </div>
-  <h3 class="gh">Alarm sound · tap one to listen</h3>
+  
+  <h3 class="gh">Your own sounds</h3>
+  <div class="group">
+    <div id="mysounds" role="radiogroup" aria-label="Your own sounds"></div>
+    <div class="ri own"><label class="b" for="upload">Upload a sound</label><input type="file" id="upload" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" class="vh">
+      <button class="b" id="recbtn">Record a sound</button></div>
+  </div>
+  <p class="foot" id="ownhelp">Use a song, a sound or a recording of someone saying good morning. Your sounds stay on this device.</p>
+  <h3 class="gh">Built-in sounds</h3>
   <div class="group" id="sounds" role="radiogroup" aria-label="Alarm sound"></div>
   <h3 class="gh">How loud</h3>
   <div class="group"><div class="ri col"><label for="vol"><b>Loudest it gets</b><small>It starts clearly audible and reaches this within seconds.</small></label>
@@ -304,11 +317,13 @@ const SOUNDS={
 };
 
 const yd=new Date();yd.setDate(yd.getDate()-1);
-const DEF={on:true,time:'06:45',days:[1,2,3,4,5],sound:'bells',vol:1,sunrise:10,fade:20,v:2,snooze:5,off:[],voice:false,listen:false,tab:'alarm',routine:ROUTINE0.map((t,i)=>({id:'r'+i,t})),nid:ROUTINE0.length,done:{},streak:{last:dk(yd),n:4}};
+const DEF={on:true,time:'06:45',days:[1,2,3,4,5],sound:'bells',vol:1,sunrise:10,fade:20,v:2,snooze:5,off:[],voice:false,listen:false,tab:'alarm',custom:[],routine:ROUTINE0.map((t,i)=>({id:'r'+i,t})),nid:ROUTINE0.length,done:{},streak:{last:dk(yd),n:4}};
 const KEY='risesoftly.v1';
 let S={...DEF};
 try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d)S=Object.assign({},DEF,d)}catch(e){}
-if(!SOUNDS[S.sound])S.sound='bells';
+const isCustom=k=>typeof k==='string'&&k.startsWith('u:');
+if(!Array.isArray(S.custom))S.custom=[];
+if(isCustom(S.sound)?!S.custom.some(c=>'u:'+c.id===S.sound):!SOUNDS[S.sound])S.sound='bells';
 if(!S.v){S.vol=Math.max(S.vol,.95);S.fade=20;S.v=2}
 if(!['alarm','stretch','routine'].includes(S.tab))S.tab='alarm';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -409,7 +424,15 @@ function loadInst(k){
     .then(list=>{BUF[k]=new Map(list)}).catch(()=>{delete LOADING[k]});
 }
 function instsOf(kind){const snd=SOUNDS[kind],set=new Set();if(!snd||!snd.bars)return set;set.add(snd.inst);snd.bars.flat().forEach(e=>{if(e[2])set.add(e[2])});return set}
-function loadSound(kind){return Promise.all([...instsOf(kind)].filter(k=>SAMP[k]).map(loadInst))}
+function loadSound(kind){if(isCustom(kind))return loadCustom(kind.slice(2));return Promise.all([...instsOf(kind)].filter(k=>SAMP[k]).map(loadInst))}
+/* your own sounds: the file is kept in IndexedDB on this device */
+const DB={p:null,open(){return this.p||(this.p=new Promise((res,rej)=>{const r=indexedDB.open('risesoftly',1);r.onupgradeneeded=()=>r.result.createObjectStore('sounds',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
+  async run(mode,fn){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('sounds',mode),q=fn(t.objectStore('sounds'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})},
+  put(o){return this.run('readwrite',st=>st.put(o))},get(id){return this.run('readonly',st=>st.get(id))},del(id){return this.run('readwrite',st=>st.delete(id))}};
+const CBUF={};
+function normalize(b){let pk=0;for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>pk)pk=v}}
+  const k=pk?Math.min(8,.9/pk):1;for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=k}return b}
+async function loadCustom(id){if(CBUF[id]||!makeCtx())return;try{const o=await DB.get(id);if(o)CBUF[id]=normalize(await decode(o.data.slice(0)))}catch(e){}}
 function sampleNote(inst,m,t,g,dest=bus){
   const map=BUF[inst];let best=0,bd=99;for(const k of map.keys()){const d=Math.abs(k-m);if(d<bd){bd=d;best=k}}
   const s=ctx.createBufferSource(),e=ctx.createGain();s.buffer=map.get(best);s.playbackRate.value=2**((m-best)/12);
@@ -426,7 +449,7 @@ const root=n=>Array.isArray(n)?n[0]:n;
 function stopHeld(){held.forEach(o=>{try{o.stop()}catch(e){}});held=[]}
 function startSound(kind,fade,vol){
   if(!ensureCtx())return;clearInterval(loop);stopHeld();fuller=0;
-  const t=ctx.currentTime,snd=SOUNDS[kind]||SOUNDS.bells;vol=Math.max(vol,.05);loadSound(kind);
+  const t=ctx.currentTime,snd=isCustom(kind)?{gen:'custom',id:kind.slice(2)}:SOUNDS[kind]||SOUNDS.bells;vol=Math.max(vol,.05);loadSound(kind);
   /* starts at a quarter of full volume and climbs in a straight line, so it is clearly audible from the first note */
   master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(vol*.25,t);master.gain.linearRampToValueAtTime(vol,t+Math.max(fade,.2));
   if(snd.gen==='ocean')waves();
@@ -435,6 +458,10 @@ function startSound(kind,fade,vol){
     while(next<now+1.2){
       if(snd.gen==='birds'){chirp(next);if(Math.random()<.35)INST.bell(N(pick([84,88,91])),next+.4,.5);if(fuller)chirp(next+.5);if(fuller>1)INST.bell(N(pick(PENT)),next+.2,.5);next+=.9+Math.random()*1.6}
       else if(snd.gen==='chimes'){INST.bell(N(pick(PENT)),next,.8);if(fuller)INST.bell(N(pick(PENT)),next+.3,.5);if(fuller>1)INST.bell(N(pick(PENT)-12),next+.15,.5);next+=.7+Math.random()*1.2}
+      else if(snd.gen==='custom'){const b=CBUF[snd.id];
+        if(b){const src=ctx.createBufferSource();src.buffer=b;src.connect(master);src.start(next);held.push(src);src.onended=()=>{held=held.filter(x=>x!==src)};
+          if(fuller)INST.bell(N(pick([72,76,79])),next,.35);next+=b.duration+(b.duration<10?1.2:.05)}
+        else{SOUNDS.bells.bars[bar%2].forEach(([dt,n])=>play('bell',n,next+dt,.8));bar++;next+=3.2}}
       else if(snd.gen==='ocean'){INST.bell(N(pick(PENT)),next,.75);if(fuller)INST.bell(N(pick(PENT)-12),next+.8,.6);next+=fuller>1?1.6:2.6+Math.random()*1.5}
       else{const pat=snd.bars[bar%snd.bars.length],g=.8;pat.forEach(([dt,n,ins,gg])=>play(ins||snd.inst,n,next+dt,(gg||1)*g));
         if(fuller)INST.tower(N(root(pat[0][1])-12),next,.55);
@@ -454,7 +481,11 @@ function preview(kind,secs=7){
 /* ---------- settings ---------- */
 function dayLabel(){const d=[...S.days].sort().join('');
   return !d?'Just once':d==='0123456'?'Every day':d==='12345'?'Weekdays':d==='06'?'Weekends':S.days.slice().sort().map(i=>DAYL[i].slice(0,3)).join(', ')}
-function renderSounds(){
+function fmtDur(d){d=Math.round(d||0);return d<60?`${d} sec`:`${Math.floor(d/60)} min ${d%60?d%60+' sec':''}`.trim()}
+function renderMine(){
+  $('#mysounds').innerHTML=S.custom.map(c=>{const k='u:'+c.id;return`<div class="ri" style="padding:0;gap:0"><button class="ri" role="radio" data-s="${k}" aria-checked="${S.sound===k}" style="border:0"><span><b>${esc(c.name)}</b><small>${c.rec?'Recording':'Uploaded'} · ${fmtDur(c.dur)}</small></span>${prevKind===k?'<span class="playing">Playing · tap to stop</span>':''}${CHECK}</button><button class="x" data-cdel="${c.id}" aria-label="Delete ${esc(c.name)}">×</button></div>`}).join('');
+}
+function renderSounds(){renderMine();
   $('#sounds').innerHTML=Object.entries(SOUNDS).map(([k,s])=>`<button class="ri" role="radio" data-s="${k}" aria-checked="${S.sound===k}"><span><b>${s.name}</b><small>${s.desc}</small></span>${prevKind===k?'<span class="playing">Playing · tap to stop</span>':''}${CHECK}</button>`).join('');
 }
 function renderSettings(){
@@ -467,6 +498,41 @@ function renderSettings(){
 $('#days').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const d=+b.dataset.d;S.days=S.days.includes(d)?S.days.filter(x=>x!==d):[...S.days,d];save();renderSettings();tick()};
 document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{S.days=[...b.dataset.p].map(Number);save();renderSettings();tick()});
 $('#sounds').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;S.sound=b.dataset.s;save();preview(S.sound)};
+$('#mysounds').onclick=e=>{
+  const d=e.target.closest('[data-cdel]');
+  if(d){const id=d.dataset.cdel,i=S.custom.findIndex(c=>c.id===id),item=S.custom[i],was=S.sound==='u:'+id;if(i<0)return;
+    if(prevKind==='u:'+id)preview('u:'+id);S.custom.splice(i,1);if(was)S.sound='bells';save();renderSounds();
+    const t=setTimeout(()=>{DB.del(id).catch(()=>{});delete CBUF[id]},5200);
+    toast(`Deleted "${item.name}"`,()=>{clearTimeout(t);S.custom.splice(i,0,item);if(was)S.sound='u:'+id;save();renderSounds()});return}
+  const b=e.target.closest('[data-s]');if(!b)return;S.sound=b.dataset.s;save();preview(S.sound)};
+async function addCustom(buf,name,rec){
+  if(!makeCtx())return;let b;
+  try{b=normalize(await decode(buf.slice(0)))}catch(e){toast("That file couldn't be played. Try an MP3, M4A or WAV file.");return}
+  if(b.duration<.3){toast('That sound is too short.');return}
+  const id=Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
+  try{await DB.put({id,name,data:buf})}catch(e){toast("This browser won't let the app save sounds. Try turning off Private Browsing.");return}
+  CBUF[id]=b;S.custom.push({id,name,dur:b.duration,rec:!!rec});S.sound='u:'+id;save();preview(S.sound);
+}
+$('#upload').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;unlock();
+  if(f.size>25e6){toast('That file is too big. Pick one under 25 MB.');return}
+  $('#ownhelp').textContent='Adding your sound…';
+  await addCustom(await f.arrayBuffer(),(f.name.replace(/\.[^.]+$/,'').trim()||'My sound').slice(0,40));
+  $('#ownhelp').textContent='Use a song, a sound or a recording of someone saying good morning. Your sounds stay on this device.'});
+let recM=null,recStream=null,recT=null;
+async function startRecording(){
+  unlock();if(!window.MediaRecorder){toast("This browser can't record. Try uploading a sound instead.");return}
+  setSession('play-and-record');
+  try{recStream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){setSession('playback');toast('Allow the microphone to record. On iPad: Settings, Apps, Safari, Microphone.');return}
+  const type=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));
+  const chunks=[];recM=type?new MediaRecorder(recStream,{mimeType:type}):new MediaRecorder(recStream);
+  recM.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  recM.onstop=async()=>{clearInterval(recT);recStream.getTracks().forEach(t=>t.stop());setSession('playback');const btn=$('#recbtn');btn.classList.remove('rec');btn.textContent='Record a sound';
+    const blob=new Blob(chunks,{type:recM.mimeType||type||'audio/mp4'});recM=null;
+    const n=S.custom.filter(c=>c.rec).length+1;await addCustom(await blob.arrayBuffer(),`My recording ${n}`,true)};
+  recM.start();const t0=Date.now(),btn=$('#recbtn');btn.classList.add('rec');
+  const show=()=>{const sec=Math.floor((Date.now()-t0)/1000);btn.textContent=`Stop recording · 0:${String(sec).padStart(2,'0')}`;if(sec>=30)recM&&recM.stop()};show();recT=setInterval(show,250);
+}
+$('#recbtn').onclick=()=>{if(recM){recM.stop()}else startRecording()};
 const bind=(id,k,num=true)=>$(id).addEventListener('change',e=>{S[k]=num?+e.target.value:e.target.value;save();renderSettings();tick()});
 bind('#time','time',false);bind('#sunrise','sunrise');bind('#fade','fade');bind('#snooze','snooze');
 $('#vol').addEventListener('input',e=>{S.vol=+e.target.value;save();if(prevKind&&ctx)master.gain.setTargetAtTime(S.vol,ctx.currentTime,.1)});
@@ -610,7 +676,7 @@ function toggleR(id,on){const dn=doneToday().filter(x=>x!==id);if(on)dn.push(id)
   S.done={[today()]:dn,...Object.fromEntries(Object.entries(S.done).filter(([k])=>k!==today()).sort().slice(-6))};save()}
 document.addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.r;if(!id)return;toggleR(id,e.target.checked);renderRoutine()});
 let undo=null,tT=null;
-function toast(msg,fn){undo=fn;$('#tmsg').textContent=msg;$('#toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>{$('#toast').hidden=true;undo=null},5000)}
+function toast(msg,fn){undo=fn;$('#tundo').hidden=!fn;$('#tmsg').textContent=msg;$('#toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>{$('#toast').hidden=true;undo=null},5000)}
 $('#rlist').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;
   const i=S.routine.findIndex(r=>r.id===b.dataset.del),item=S.routine[i];S.routine.splice(i,1);save();renderRoutine();
   toast(`Removed "${item.t}"`,()=>{S.routine.splice(i,0,item);save();renderRoutine()})});

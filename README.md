@@ -5,7 +5,8 @@ A gentle alarm app that wakes you up kindly instead of with a harsh beep.
 ## What it does
 
 - **Sunrise wake-up**: before the alarm, the screen slowly brightens from a starry night to a golden sunrise (5–30 minutes, you choose).
-- **Soft sounds**: birdsong, soft chimes or a warm hum that start very quietly and fade in over 30 seconds to 3 minutes.
+- **Gentle alarm tunes**: choose Morning bells, Sunny marimba, Music box, Birdsong or Wind chimes. Tap one to hear it. The alarm starts as a whisper and slowly grows to the loudness you pick. If you're still asleep a minute later, it gets a little fuller, but never harsh.
+- **Night mode**: tap it at bedtime. It unlocks the sound (even with the iPad on silent), keeps the screen on and shows a calm, dim clock until morning.
 - **Gentle snooze**: comes back a little quieter. "I'm already up" ends the alarm early.
 - **Repeat days**: weekdays, every day, weekends, just once, or any days you pick.
 - **Morning stretches**: three slow breaths, then eight easy stretches (the first three in bed) with a stick-figure demo, a timer and an option to read them aloud. Turn off any you don't want.
@@ -17,7 +18,9 @@ Settings and progress are saved in the browser.
 
 ## How to use it
 
-Open `index.html` in a browser. It's a single file with no build step. Tap **Try a wake-up** for a 20-second preview.
+Open https://lari26-o.github.io/Rise-softly/ (or `index.html` in any browser). It's a single file with no build step. Tap **Try a wake-up** for a 20-second preview.
+
+The app has three tabs: **Alarm** (time, days, sound, loudness), **Stretches** and **Routine**.
 
 ## Using the microphone on iPad
 
@@ -25,4 +28,4 @@ The first time, Safari asks to use the microphone: tap **Allow**. If you said no
 
 ## Limitation
 
-As a web page, it can only ring while the page is open. Leave it open overnight with the phone plugged in and tap **Keep screen awake** (or set auto-lock to Never while charging). Ringing with the phone locked or the app closed would need a native iPhone/Android app.
+As a web page, it can only ring while the page is open. At bedtime tap **Start night mode** and leave the page open with the device plugged in. If the screen still turns off, set Auto-Lock to Never while charging. Ringing with the phone locked or the app closed would need a native iPhone/Android app.

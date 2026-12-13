@@ -5,7 +5,8 @@ A gentle alarm app that wakes you up kindly instead of with a harsh beep.
 ## What it does
 
 - **Sunrise wake-up**: before the alarm, the screen slowly brightens from a starry night to a golden sunrise (5–30 minutes, you choose).
-- **Gentle alarm tunes**: choose Morning bells, Sunny marimba, Music box, Birdsong or Wind chimes. Tap one to hear it. The alarm starts as a whisper and slowly grows to the loudness you pick. If you're still asleep a minute later, it gets a little fuller, but never harsh.
+- **12 alarm sounds**: Morning bells, Rise and shine (piano), Sunny marimba, Ukulele strum, Steel drum, Music box, Harp sunrise, Soft beeps, Bell tower, Birdsong, Ocean and bells, and Wind chimes. Tap one to hear it.
+- **Gets loud quickly**: the alarm starts clearly audible and reaches full volume in 20 seconds (you can choose 10 seconds to 1½ minutes). If you're still asleep, it gets fuller every 30 seconds, but never harsh. The iPad's own volume (side buttons) sets the maximum, so turn it up at bedtime.
 - **Night mode**: tap it at bedtime. It unlocks the sound (even with the iPad on silent), keeps the screen on and shows a calm, dim clock until morning.
 - **Gentle snooze**: comes back a little quieter. "I'm already up" ends the alarm early.
 - **Repeat days**: weekdays, every day, weekends, just once, or any days you pick.

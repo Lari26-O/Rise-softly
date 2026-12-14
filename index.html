@@ -103,6 +103,29 @@ input[type=range]{width:100%;accent-color:var(--sun);height:40px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--btn);color:var(--btnink);padding:6px 6px 6px 18px;border-radius:99px;display:flex;gap:8px;align-items:center;z-index:40;font-weight:600;max-width:calc(100% - 32px)}
 .toast button{background:none;border:0;color:inherit;text-decoration:underline;font-weight:700;min-height:40px;padding:0 10px}
 
+/* account */
+.tr{display:flex;align-items:center;gap:12px}
+.acct{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px 0 6px;border-radius:99px;border:1px solid rgba(255,255,255,.3);background:rgba(20,10,30,.35);color:#fff6e8;font-weight:700;text-shadow:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.acct.out{padding:0 14px}
+.av{width:30px;height:30px;border-radius:50%;background:var(--sun);color:#2e1a31;display:grid;place-items:center;font:700 15px "Nunito Sans",sans-serif}
+.av.lg{width:64px;height:64px;font-size:28px;margin:0 auto 10px}
+#acctv{z-index:35;background:rgba(20,10,30,.55);display:flex;align-items:flex-start;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 16px 24px}
+.sheet{position:relative;width:100%;max-width:440px;margin-top:4vh;background:var(--panel);border-radius:24px;padding:26px 22px 22px;box-shadow:0 20px 50px -20px rgba(0,0,0,.5)}
+.sheet h2{font-size:30px;text-align:center}
+.sheet .sub2{text-align:center;color:var(--soft);margin:8px 0 16px}
+.sheet .xclose{position:absolute;top:10px;right:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--tint);border-radius:14px;margin-bottom:14px}
+.seg button{min-height:42px;border:0;border-radius:11px;background:none;font-weight:700;color:var(--soft)}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.fld{display:block;margin-top:12px}
+.fld span{display:block;font-weight:700;font-size:15px;margin-bottom:4px}
+.fld input{font-size:16px;min-height:50px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);width:100%}
+.amsg{min-height:22px;margin-top:12px;font-weight:600;text-align:center}
+.amsg.err{color:var(--rose)}
+.amsg.ok{color:#2f8a57}
+.sync{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--soft);font-size:15px;margin-top:6px}
+.stack2{display:grid;gap:10px;margin-top:18px}
+.danger{color:var(--rose)}
 /* overlays */
 .over{position:fixed;inset:0;z-index:20;overflow:auto}
 #nightv{background:#0c0a1a;z-index:22;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;color:#d9cdf0;padding:24px}
@@ -158,7 +181,7 @@ input[type=range]{width:100%;accent-color:var(--sun);height:40px}
 </head>
 <body>
 <header class="sky"><svg id="hsky" viewBox="0 0 800 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
-  <div class="top"><span class="brand">Rise Softly</span><span class="nowc" id="nowc"></span></div></header>
+  <div class="top"><span class="brand">Rise Softly</span><span class="tr"><span class="nowc" id="nowc"></span><button class="acct out" id="acct">Log in</button></span></div></header>
 
 <main class="app">
 <section class="hero card" aria-label="Your alarm">
@@ -268,10 +291,52 @@ input[type=range]{width:100%;accent-color:var(--sun);height:40px}
   </div>
 </div>
 
+<div id="acctv" class="over" hidden role="dialog" aria-label="Your account">
+  <div class="sheet">
+    <button class="link xclose" id="aclose">Close</button>
+    <div id="aout">
+      <h2 id="ahead">Make your account</h2>
+      <p class="sub2">Save your alarm, sounds, stretches and routine. Log in on any device and pick up where you left off.</p>
+      <div class="seg"><button id="amode-up" aria-pressed="true">Create account</button><button id="amode-in" aria-pressed="false">Log in</button></div>
+      <form id="aform" novalidate>
+        <label class="fld" id="aname-f"><span>Your name</span><input id="aname" autocomplete="nickname" maxlength="30" placeholder="What should we call you?"></label>
+        <label class="fld"><span>Email</span><input id="aemail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false"></label>
+        <label class="fld"><span>Password</span><input id="apass" type="password" autocomplete="new-password" minlength="6" placeholder="At least 6 characters"></label>
+        <button class="b p lg wide mt" id="ago">Create account</button>
+      </form>
+      <p class="amsg" id="amsg" role="status"></p>
+      <p class="center"><button class="link" id="aforgot" hidden>Forgot your password?</button></p>
+      <p class="center"><button class="link" id="askip">Not now</button></p>
+    </div>
+    <div id="ain" hidden>
+      <div class="av lg" id="aav">M</div>
+      <h2 id="ahi">Hi there</h2>
+      <p class="sub2" id="aemail2"></p>
+      <p class="sync"><i class="dot ok" id="adot"></i><span id="async">All saved to your account</span></p>
+      <label class="fld"><span>Your name</span><input id="aname2" maxlength="30" autocomplete="nickname"></label>
+      <div class="stack2">
+        <button class="b lg" id="aout-btn">Log out</button>
+        <button class="link danger" id="adel">Delete my account</button>
+      </div>
+      <p class="amsg" id="amsg2" role="status"></p>
+    </div>
+    <div id="anew" hidden>
+      <h2>Choose a new password</h2>
+      <p class="sub2">Type a new password for your account.</p>
+      <form id="anewf" novalidate><label class="fld"><span>New password</span><input id="anewp" type="password" autocomplete="new-password" placeholder="At least 6 characters"></label>
+      <button class="b p lg wide mt">Save new password</button></form>
+      <p class="amsg" id="amsg3" role="status"></p>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast" hidden><span id="tmsg"></span><button id="tundo">Undo</button></div>
 
+<script src="vendor/supabase.js"></script>
 <script>
 {
+/* online accounts: fill these in from Supabase > Project Settings > API */
+const SUPA={url:'',key:''};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dk=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -330,7 +395,8 @@ if(isCustom(S.sound)?!S.custom.some(c=>'u:'+c.id===S.sound):!SOUNDS[S.sound])S.s
 if(!S.v){S.vol=Math.max(S.vol,.95);S.v=2}
 if(S.v<3){if(![15,30,45,60,90,120].includes(+S.fade))S.fade=30;S.v=3}
 if(!['alarm','stretch','routine'].includes(S.tab))S.tab='alarm';
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let syncHook=null;
+const save=()=>{S.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(syncHook)syncHook()};
 
 /* ---------- sky scene ---------- */
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
@@ -506,7 +572,7 @@ $('#mysounds').onclick=e=>{
   const d=e.target.closest('[data-cdel]');
   if(d){const id=d.dataset.cdel,i=S.custom.findIndex(c=>c.id===id),item=S.custom[i],was=S.sound==='u:'+id;if(i<0)return;
     if(prevKind==='u:'+id)preview('u:'+id);S.custom.splice(i,1);if(was)S.sound='bells';save();renderSounds();
-    const t=setTimeout(()=>{DB.del(id).catch(()=>{});delete CBUF[id]},5200);
+    const t=setTimeout(()=>{DB.del(id).catch(()=>{});delete CBUF[id];removeSound(id)},5200);
     toast(`Deleted "${item.name}"`,()=>{clearTimeout(t);S.custom.splice(i,0,item);if(was)S.sound='u:'+id;save();renderSounds()});return}
   const b=e.target.closest('[data-s]');if(!b)return;S.sound=b.dataset.s;save();preview(S.sound)};
 async function addCustom(buf,name,rec){
@@ -515,13 +581,13 @@ async function addCustom(buf,name,rec){
   if(b.duration<.3){toast('That sound is too short.');return}
   const id=Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
   try{await DB.put({id,name,data:buf})}catch(e){toast("This browser won't let the app save sounds. Try turning off Private Browsing.");return}
-  CBUF[id]=b;S.custom.push({id,name,dur:b.duration,rec:!!rec});S.sound='u:'+id;save();preview(S.sound);
+  CBUF[id]=b;S.custom.push({id,name,dur:b.duration,rec:!!rec});S.sound='u:'+id;save();preview(S.sound);uploadSound(id,buf);
 }
 $('#upload').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;unlock();
   if(f.size>25e6){toast('That file is too big. Pick one under 25 MB.');return}
   $('#ownhelp').textContent='Adding your sound…';
   await addCustom(await f.arrayBuffer(),(f.name.replace(/\.[^.]+$/,'').trim()||'My sound').slice(0,40));
-  $('#ownhelp').textContent='Use a song, a sound or a recording of someone saying good morning. Your sounds stay on this device.'});
+  ownHelp()});
 let recM=null,recStream=null,recT=null;
 async function startRecording(){
   unlock();if(!window.MediaRecorder){toast("This browser can't record. Try uploading a sound instead.");return}
@@ -741,7 +807,7 @@ function finish(){
   if(S.streak.last!==t){S.streak={last:t,n:S.streak.last===y?S.streak.n+1:1};save()}
   const n=S.streak.n;F.mode='done';$('#fstep').textContent='';
   $('#fbody').innerHTML=`<div class="fin"><svg viewBox="0 0 200 120" aria-hidden="true"><circle cx="100" cy="60" r="70" fill="var(--sun)" opacity=".2"/><circle cx="100" cy="60" r="40" fill="var(--sun)"/><path d="M0 96C50 80 150 80 200 96V120H0Z" fill="var(--rose)" opacity=".85"/></svg></div>
-  <h1 class="fname">You're up. Have a gentle day.</h1><p class="fhow">${n} ${n===1?'morning':'mornings'} in a row.</p>
+  <h1 class="fname">You're up${S.name?', '+esc(S.name):''}. Have a gentle day.</h1><p class="fhow">${n} ${n===1?'morning':'mornings'} in a row.</p>
   <button class="b p lg wide mt" id="fdone">Back to my alarm</button>`;
   $('#fdone').onclick=closeFlow;say(`You're up. Have a gentle day.`);ding([72,76,79,84]);
 }
@@ -778,7 +844,116 @@ function voiceCmd(c,t){
 }
 $('#flisten').onclick=()=>{unlock();if(recOn){stopListen();S.listen=false}else{S.listen=true;startListen()}save();renderSettings()};
 
-makeCtx();loadSound(S.sound);renderSettings();renderStretch();renderRoutine();showTab(S.tab);renderStatus();tick();setInterval(tick,1000);
+/* ---------- accounts (Supabase) ---------- */
+let sb=null,user=null,pushT=null,amode='up',pendingName='';
+try{if(SUPA.url&&SUPA.key&&window.supabase)sb=window.supabase.createClient(SUPA.url,SUPA.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}catch(e){sb=null}
+const initial=n=>(n||'?').trim().charAt(0).toUpperCase()||'?';
+function friendly(e){const m=String(e&&e.message||e||'');
+  if(/invalid login/i.test(m))return"That email or password isn't right.";
+  if(/already registered|already been registered|exists/i.test(m))return'There is already an account with that email. Try logging in.';
+  if(/password.*(6|short|least)/i.test(m))return'Use at least 6 characters for your password.';
+  if(/email.*(invalid|valid)/i.test(m))return"That email doesn't look right.";
+  if(/not confirmed/i.test(m))return'Check your email and tap the link we sent, then log in.';
+  if(/rate|too many/i.test(m))return'Too many tries. Wait a minute and try again.';
+  if(/fetch|network|failed to/i.test(m))return"Can't reach the internet right now. Try again in a moment.";
+  return m||'Something went wrong. Try again.'}
+function setSync(state){
+  const t={saving:'Saving…',saved:'All saved to your account',offline:"Offline: it'll save when you're back online",error:"Couldn't save just now. We'll keep trying."}[state];
+  $('#async').textContent=t;$('#adot').className='dot'+(state==='saved'?' ok':'')}
+function ownHelp(){$('#ownhelp').textContent='Use a song, a sound or a recording of someone saying good morning. '+(user?'Your sounds are saved to your account.':'Your sounds stay on this device.')}
+function renderAccount(){ownHelp();
+  const b=$('#acct');
+  if(user){const n=S.name||(user.user_metadata&&user.user_metadata.name)||user.email.split('@')[0];
+    b.className='acct';b.innerHTML=`<span class="av">${esc(initial(n))}</span>${esc(n)}`;b.setAttribute('aria-label','Your account');
+    $('#aav').textContent=initial(n);$('#ahi').textContent=`Hi, ${n}`;$('#aemail2').textContent=user.email;
+    if(document.activeElement!==$('#aname2'))$('#aname2').value=S.name||'';
+    $('#aout').hidden=true;$('#ain').hidden=false;$('#anew').hidden=true}
+  else{b.className='acct out';b.textContent=sb?'Log in':'Account';b.removeAttribute('aria-label');$('#aout').hidden=false;$('#ain').hidden=true}
+}
+function setMode(m){amode=m;$('#amode-up').setAttribute('aria-pressed',m==='up');$('#amode-in').setAttribute('aria-pressed',m==='in');
+  $('#aname-f').hidden=m!=='up';$('#ago').textContent=m==='up'?'Create account':'Log in';$('#ahead').textContent=m==='up'?'Make your account':'Welcome back';
+  $('#apass').autocomplete=m==='up'?'new-password':'current-password';$('#aforgot').hidden=m!=='in';msg('')}
+function msg(t,cls,el='#amsg'){const e=$(el);e.textContent=t;e.className='amsg'+(cls?' '+cls:'')}
+function openAcct(mode){if(mode)setMode(mode);renderAccount();$('#acctv').hidden=false;
+  if(!sb&&!user)msg('Online accounts are being set up. Your info is saved on this device for now.','')}
+function closeAcct(){$('#acctv').hidden=true;try{localStorage.setItem('risesoftly.welcomed','1')}catch(e){}}
+$('#acct').onclick=()=>openAcct();$('#aclose').onclick=closeAcct;$('#askip').onclick=closeAcct;
+$('#amode-up').onclick=()=>setMode('up');$('#amode-in').onclick=()=>setMode('in');
+$('#aform').onsubmit=async e=>{e.preventDefault();if(!sb){msg('Online accounts are being set up. Try again soon.','err');return}
+  const email=$('#aemail').value.trim(),pass=$('#apass').value,name=$('#aname').value.trim();
+  if(amode==='up'&&!name){msg('Type your name first.','err');return}
+  if(!/^\S+@\S+\.\S+$/.test(email)){msg("That email doesn't look right.",'err');return}
+  if(pass.length<6){msg('Use at least 6 characters for your password.','err');return}
+  $('#ago').disabled=true;msg(amode==='up'?'Making your account…':'Logging in…');
+  try{
+    if(amode==='up'){pendingName=name;
+      const{data,error}=await sb.auth.signUp({email,password:pass,options:{data:{name},emailRedirectTo:location.origin+location.pathname}});
+      if(error)throw error;
+      if(data.user&&Array.isArray(data.user.identities)&&!data.user.identities.length)throw new Error('already registered');
+      if(!data.session){msg(`Almost done! We sent a link to ${email}. Tap it, then log in here.`,'ok');setMode('in');$('#aemail').value=email;msg(`Almost done! We sent a link to ${email}. Tap it, then log in here.`,'ok')}}
+    else{const{error}=await sb.auth.signInWithPassword({email,password:pass});if(error)throw error}
+  }catch(err){msg(friendly(err),'err')}
+  $('#ago').disabled=false;$('#apass').value=amode==='in'?$('#apass').value:''};
+$('#aforgot').onclick=async()=>{const email=$('#aemail').value.trim();if(!/^\S+@\S+\.\S+$/.test(email)){msg('Type your email above first.','err');return}
+  if(!sb)return;const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+  msg(error?friendly(error):`We sent a link to ${email} to choose a new password.`,error?'err':'ok')};
+$('#anewf').onsubmit=async e=>{e.preventDefault();const p=$('#anewp').value;if(p.length<6){msg('Use at least 6 characters.','err','#amsg3');return}
+  const{error}=await sb.auth.updateUser({password:p});if(error){msg(friendly(error),'err','#amsg3');return}
+  msg('Your new password is saved.','ok','#amsg3');setTimeout(()=>{renderAccount();closeAcct()},1200)};
+$('#aname2').addEventListener('change',e=>{S.name=e.target.value.trim().slice(0,30);save();renderAccount();if(sb&&user)sb.auth.updateUser({data:{name:S.name}}).catch(()=>{})});
+$('#aout-btn').onclick=async()=>{msg('Logging out…','','#amsg2');await flush();try{await sb.auth.signOut()}catch(e){}signedOut()};
+let delArmed=false;
+$('#adel').onclick=async()=>{if(!delArmed){delArmed=true;$('#adel').textContent='Tap again to delete your account forever';setTimeout(()=>{delArmed=false;$('#adel').textContent='Delete my account'},5000);return}
+  msg('Deleting…','','#amsg2');
+  try{const{data:list}=await sb.storage.from('sounds').list(user.id);if(list&&list.length)await sb.storage.from('sounds').remove(list.map(f=>`${user.id}/${f.name}`));
+    const{error}=await sb.rpc('delete_my_account');if(error)throw error;const p=sb.auth.signOut().catch(()=>{});signedOut('Your account and everything in it were deleted.');await p}
+  catch(err){msg(friendly(err),'err','#amsg2')}};
+
+/* sync */
+async function push(){if(!sb||!user)return;clearTimeout(pushT);pushT=null;setSync('saving');
+  try{const{error}=await sb.from('profiles').upsert({id:user.id,name:S.name||null,data:S,updated_at:new Date(S.updated||Date.now()).toISOString()});if(error)throw error;setSync('saved')}
+  catch(e){setSync(navigator.onLine===false?'offline':'error');pushT=setTimeout(push,20000)}}
+function flush(){return pushT?push():Promise.resolve()}
+syncHook=()=>{if(!sb||!user)return;S.owner=user.id;clearTimeout(pushT);pushT=setTimeout(push,1200)};
+window.addEventListener('online',()=>{if(user)push()});
+async function uploadSound(id,buf){if(!sb||!user)return;try{const{error}=await sb.storage.from('sounds').upload(`${user.id}/${id}`,new Blob([buf]),{upsert:true,contentType:'application/octet-stream'});if(error)throw error;
+  const c=S.custom.find(x=>x.id===id);if(c){c.up=true;save()}}catch(e){}}
+function removeSound(id){if(sb&&user)sb.storage.from('sounds').remove([`${user.id}/${id}`]).catch(()=>{})}
+async function syncSounds(){
+  for(const c of S.custom){let have=null;try{have=await DB.get(c.id)}catch(e){}
+    if(!have){try{const{data,error}=await sb.storage.from('sounds').download(`${user.id}/${c.id}`);if(!error&&data){await DB.put({id:c.id,name:c.name,data:await data.arrayBuffer()});c.up=true}}catch(e){}}
+    else if(!c.up)await uploadSound(c.id,have.data)}
+  renderSounds();loadSound(S.sound)}
+function renderAll(){renderSettings();renderStretch();renderRoutine();showTab(S.tab);renderAccount();tick()}
+async function signedIn(u){
+  user=u;renderAccount();setSync('saving');
+  let row=null;try{const r=await sb.from('profiles').select('data,updated_at').eq('id',u.id).maybeSingle();if(r.error)throw r.error;row=r.data}catch(e){setSync('error');return}
+  const meta=u.user_metadata||{};
+  if(row&&row.data&&Object.keys(row.data).length&&!(S.owner===u.id&&(S.updated||0)>Date.parse(row.updated_at))){
+    const keep=syncHook,tab=S.tab;syncHook=null;S=Object.assign({},DEF,row.data,{tab});if(!Array.isArray(S.custom))S.custom=[];
+    if(!isCustom(S.sound)&&!SOUNDS[S.sound])S.sound='bells';S.owner=u.id;save();syncHook=keep;renderAll();setSync('saved')}
+  else{S.owner=u.id;if(!S.name)S.name=pendingName||meta.name||'';save();await push()}
+  if(!S.name&&meta.name){S.name=meta.name;save()}
+  renderAccount();syncSounds();
+  if(!$('#acctv').hidden&&$('#anew').hidden){msg('');closeAcct()}
+}
+async function signedOut(note){
+  const ids=S.custom.map(c=>c.id);user=null;
+  for(const id of ids){try{await DB.del(id)}catch(e){}delete CBUF[id]}
+  const keep=syncHook;syncHook=null;S={...DEF};try{localStorage.removeItem(KEY)}catch(e){}syncHook=keep;renderAll();
+  setMode('in');msg(note||'You are logged out. Your info is saved in your account.','ok');$('#acctv').hidden=false}
+if(sb){
+  sb.auth.onAuthStateChange((ev,session)=>{
+    if(ev==='PASSWORD_RECOVERY'){$('#aout').hidden=true;$('#ain').hidden=true;$('#anew').hidden=false;$('#acctv').hidden=false}
+    const u=session&&session.user;
+    if(u&&(!user||user.id!==u.id))setTimeout(()=>signedIn(u),0);
+    else if(!u&&user&&ev==='SIGNED_OUT')setTimeout(()=>{if(user)signedOut()},0);
+  });
+}
+let welcomed=false;try{welcomed=!!localStorage.getItem('risesoftly.welcomed')}catch(e){}
+setTimeout(()=>{if(sb&&!user&&!welcomed&&$('#acctv').hidden&&$('#wake').hidden)openAcct('up')},1500);
+
+makeCtx();loadSound(S.sound);renderAccount();renderSettings();renderStretch();renderRoutine();showTab(S.tab);renderStatus();tick();setInterval(tick,1000);
 }
 </script>
 </body>
